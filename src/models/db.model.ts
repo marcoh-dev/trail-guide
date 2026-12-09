@@ -1,29 +1,39 @@
-import { Database, open } from "sqlite";
-import sqlite3 from "sqlite3";
+import { DatabaseSync } from "node:sqlite";
+import type { SQLInputValue, StatementResultingChanges } from "node:sqlite";
 
 import { DB_PATH } from "@/config/constants";
 
-let db: Database | null = null;
+export type TParams = Record<string, SQLInputValue>;
 
-export async function connectDB(): Promise<Database> {
-	db = await open({
-		filename: DB_PATH,
-		driver: sqlite3.Database,
-	});
+let db: DatabaseSync | null = null;
 
+export function connectDB(): DatabaseSync {
+	db = new DatabaseSync(DB_PATH);
 	return db;
 }
 
-export function getDB(): Database {
+function getDB(): DatabaseSync {
 	if (!db) {
 		throw new Error("Database not connected. Call connectDB() first.");
 	}
 	return db;
 }
 
-export async function closeDB(): Promise<void> {
+export function queryOne<T>(sql: string, params: TParams = {}): T | undefined {
+	return getDB().prepare(sql).get(params) as T | undefined;
+}
+
+export function queryAll<T>(sql: string, params: TParams = {}): T[] {
+	return getDB().prepare(sql).all(params) as T[];
+}
+
+export function execute(sql: string, params: TParams = {}): StatementResultingChanges {
+	return getDB().prepare(sql).run(params);
+}
+
+export function closeDB(): void {
 	if (db) {
-		await db.close();
+		db.close();
 		db = null;
 	}
 }
