@@ -1,9 +1,8 @@
-import { getDB } from "./db.model";
+import { execute, queryAll, queryOne } from "./db.model";
+import type { TParams } from "./db.model";
 import type { ITrail, ITrailPrototype, TId, TTrailFilters } from "./types";
 
 export async function getAllTrails(filters?: TTrailFilters): Promise<ITrail[]> {
-	const db = getDB();
-
 	let query = `SELECT 
 		trails.*, 
 		regions.name as region_name,
@@ -13,7 +12,7 @@ export async function getAllTrails(filters?: TTrailFilters): Promise<ITrail[]> {
 	ON trails.region_id = regions.id`;
 
 	const conditions: string[] = [];
-	const params: Record<string, unknown> = {};
+	const params: TParams = {};
 
 	if (filters?.difficulty) {
 		conditions.push("difficulty = @difficulty");
@@ -29,12 +28,11 @@ export async function getAllTrails(filters?: TTrailFilters): Promise<ITrail[]> {
 		query += " WHERE " + conditions.join(" AND ");
 	}
 
-	return db.all(query, params);
+	return queryAll<ITrail>(query, params);
 }
 
 export async function getTrailBySlug(slug: string): Promise<ITrail | undefined> {
-	const db = getDB();
-	return await db.get<ITrail>(
+	return queryOne<ITrail>(
 		`SELECT
 		trails.*,
 		regions.name AS region_name,
@@ -50,8 +48,7 @@ export async function getTrailBySlug(slug: string): Promise<ITrail | undefined> 
 }
 
 export async function getTrailById(id: number): Promise<ITrail | undefined> {
-	const db = getDB();
-	return await db.get<ITrail>(
+	return queryOne<ITrail>(
 		`SELECT
 		trails.*,
 		regions.name AS region_name,
@@ -67,8 +64,7 @@ export async function getTrailById(id: number): Promise<ITrail | undefined> {
 }
 
 export async function getTrailsByRegionId(regionId: TId): Promise<ITrail[]> {
-	const db = getDB();
-	return await db.all<ITrail[]>(
+	return queryAll<ITrail>(
 		`SELECT 
 		trails.*, 
 		regions.name as region_name,
@@ -84,9 +80,7 @@ export async function getTrailsByRegionId(regionId: TId): Promise<ITrail[]> {
 }
 
 export async function addTrail(data: ITrailPrototype): Promise<TId> {
-	const db = getDB();
-
-	const result = await db.run(
+	const result = execute(
 		`INSERT INTO trails (
 		region_id,
 		title,
@@ -112,19 +106,17 @@ export async function addTrail(data: ITrailPrototype): Promise<TId> {
 			"@slug": data.slug,
 			"@difficulty": data.difficulty,
 			"@distance_km": data.distance_km,
-			"@description": data.description,
-			"@image_url": data.image_url,
+			"@description": data.description ?? null,
+			"@image_url": data.image_url ?? null,
 			"@created_at": data.created_at,
 		},
 	);
 
-	return result.lastID!;
+	return Number(result.lastInsertRowid);
 }
 
 export async function updateTrail(id: number, data: ITrailPrototype): Promise<void> {
-	const db = getDB();
-
-	await db.run(
+	execute(
 		`UPDATE trails
     SET 
 	 	region_id = @region_id,
@@ -141,18 +133,17 @@ export async function updateTrail(id: number, data: ITrailPrototype): Promise<vo
 			"@slug": data.slug,
 			"@difficulty": data.difficulty,
 			"@distance_km": data.distance_km,
-			"@description": data.description,
-			"@image_url": data.image_url,
+			"@description": data.description ?? null,
+			"@image_url": data.image_url ?? null,
 			"@id": id,
 		},
 	);
 }
 
 export async function deleteTrail(id: number): Promise<boolean> {
-	const db = getDB();
-	const result = await db.run(`DELETE FROM trails WHERE id = @id`, {
+	const result = execute(`DELETE FROM trails WHERE id = @id`, {
 		"@id": id,
 	});
 
-	return result.changes! > 0;
+	return Number(result.changes) > 0;
 }
