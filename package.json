@@ -6,7 +6,7 @@
 		"start": "NODE_ENV=production tsx --env-file=.env src/app.ts",
 		"dev": "tsx watch --env-file=.env src/app.ts",
 		"typecheck": "tsc --noEmit",
-		"db:seed": "sqlite3 data/trail-guide.db < data/seed.sql",
+		"db:seed": "tsx --env-file=.env src/scripts/seed.ts",
 		"lint": "eslint .",
 		"lint:fix": "eslint . --fix",
 		"format": "prettier --write .",
